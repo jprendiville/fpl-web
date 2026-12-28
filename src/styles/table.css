@@ -1,0 +1,331 @@
+/* ---- kill page-level horizontal scroll ---- */
+html, body, #root { max-width: 100%; overflow-x: hidden; }
+
+/* Colors + dimensions */
+:root{
+    --bg:#fff;
+    --text:#000;
+    --border:rgb(222,226,230);
+    --header-bg:#339af0;
+    --header-text:#fff;
+    --row-alt:rgba(0,0,0,0);
+    --row-hover:#f5f7ff;
+    --page-indent: 16px;
+
+    /* header row controls */
+    --th-fs: 14px;     /* header font-size */
+    --th-py: 10px;     /* header padding top/bottom */
+
+    /* default frozen column widths (Players/Defence) */
+    --freeze-0: 180px; /* Player */
+    --freeze-1: 70px;  /* History */
+    --freeze-2: 60px;  /* Status */
+    --freeze-3: 60px;  /* Team */
+    --freeze-4: 60px;  /* Pos */
+    --freeze-5: 0px;   /* off by default; Managers overrides */
+
+    --page-gutter: 16px;
+    --content-tuck: 60px;
+
+    /* NEW: navbar offset */
+    --navbar-height: 60px;
+}
+
+/* Toolbar */
+.page-toolbar{
+    position: sticky;
+    z-index: 100;
+    display: grid;
+    grid-template-columns: 1fr;
+    row-gap: 8px;
+    align-items: end;
+    padding: 8px 0;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    overflow-y: visible;
+    margin-bottom: var(--page-gutter);
+    margin-left: var(--page-gutter);
+    margin-right: var(--page-gutter);
+    margin-inline: var(--page-indent);
+    width: calc(100% - 2 * var(--page-indent));
+    box-sizing: border-box;
+}
+.page-toolbar .page-title{ font-size:18px; font-weight:700; margin:0; }
+
+/* Filters row */
+.filters-row{
+    display:flex; flex-wrap:nowrap; gap:8px; align-items:end;
+    min-width:max-content;
+}
+.filters-row label{ display:grid; gap:4px; min-width:160px; flex:0 0 160px; }
+.filters-row select,
+.filters-row input[type="number"],
+.filters-row input[type="text"]{
+    border:1px solid var(--border); border-radius:12px; padding:6px 10px;
+    font-size:13px; background:var(--bg); color:var(--text);
+}
+
+/* ---- TABLE CARD (no scrolling here) ---- */
+.table-wrap{
+    border:1px solid var(--border);
+    border-radius:16px;
+    background:var(--bg);
+    box-shadow:0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.05);
+    overflow:hidden;
+    position:relative;
+    margin-left: var(--page-gutter);
+    margin-right: var(--page-gutter);
+    margin-inline: var(--page-indent);
+    width: calc(100% - 2 * var(--page-indent));
+    box-sizing: border-box;
+}
+
+/* ---- INNER SCROLLER (scrollbars live here) ---- */
+.table-scroll{
+    height:70vh; /* FIXED: ensures sticky header works immediately */
+    overflow-x:auto;
+    overflow-y:auto;
+    position:relative;
+    isolation:isolate;
+    contain: paint;
+}
+
+/* ---- Base table ---- */
+table.data{
+    width: max-content;
+    min-width: 100%;
+    table-layout: auto;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 14px;
+    line-height: 1.35;
+    color: var(--text);
+}
+
+.btn{
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 6px 10px;
+    font-size: 13px;
+    background: var(--bg);
+    cursor: pointer;
+}
+
+/* Utility: visually hidden */
+.sr-only{
+    position: absolute !important;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0,0,0,0);
+    white-space: nowrap; border: 0;
+}
+/* keep semantic thead but hide it visually (for a11y) */
+.sr-only-thead{
+    position: absolute; width: 1px; height: 1px;
+    overflow: hidden; clip: rect(0,0,0,0);
+    white-space: nowrap; border: 0; padding: 0; margin: -1px;
+}
+
+/* ---------------- HEADER ROW (FAKE, STICKY) ---------------- */
+.fake-header td.fake-th{
+    position: sticky;
+    top: 0;
+    background: var(--header-bg);
+    color: var(--header-text);
+    font-weight: 600;
+    font-size: var(--th-fs);
+    line-height: 1.2;
+    padding: var(--th-py) 12px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+    text-align: left;
+    vertical-align: middle;
+    overflow: visible;
+    z-index: 14;
+    cursor: default;
+}
+.fake-header td.fake-th.num{ text-align: right; }
+.fake-header td.fake-th.center{ text-align: center; }
+
+/* ---- BODY CELLS (scope to tbody so header isn't affected) ---- */
+table.data tbody td{
+    padding: 8px 12px;
+    border-bottom: 1px solid #f1f5f9;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    background: var(--bg);
+    color: var(--text);
+}
+
+table.data thead th {
+    padding: 8px 12px;
+    border-bottom: 1px solid #f1f5f9;
+    white-space: nowrap;
+    background: var(--table-header, #f8fafc);
+    color: var(--text);
+    text-align: left;
+}
+
+/* Zebra */
+table.data tbody tr:nth-child(even){ background: var(--row-alt); }
+
+/* HOVER: skip the fake header row entirely */
+table.data tbody tr:not(.fake-header):hover td{ background: var(--row-hover); }
+
+/* Also skip header for frozen cells on hover */
+tbody tr:not(.fake-header):hover td.freeze-0,
+tbody tr:not(.fake-header):hover td.freeze-1,
+tbody tr:not(.fake-header):hover td.freeze-2,
+tbody tr:not(.fake-header):hover td.freeze-3,
+tbody tr:not(.fake-header):hover td.freeze-4,
+tbody tr:not(.fake-header):hover td.freeze-5{
+    background-color: var(--row-hover);
+}
+
+/* Belt-and-braces: header cells always keep header color */
+tbody tr.fake-header td,
+tbody tr.fake-header:hover td{
+    background-color: var(--header-bg) !important;
+    color: var(--header-text) !important;
+}
+
+/* Alignment helpers (body) */
+tbody td.num{ text-align:right; font-variant-numeric:tabular-nums; }
+tbody td.center{ text-align:center; }
+
+/* ---- Frozen column width helpers (class ties a column to a lane) ---- */
+.col-player  { min-width: var(--freeze-0); width: var(--freeze-0); max-width: var(--freeze-0); }
+.col-history { min-width: var(--freeze-1); width: var(--freeze-1); max-width: var(--freeze-1); text-align: center; }
+.col-status  { min-width: var(--freeze-2); width: var(--freeze-2); max-width: var(--freeze-2); text-align: center; }
+.col-team    { min-width: var(--freeze-3); width: var(--freeze-3); max-width: var(--freeze-3); }
+.col-pos     { min-width: var(--freeze-4); width: var(--freeze-4); max-width: var(--freeze-4); text-align: center; }
+
+/* Managers-only extra frozen lane (slot/index) */
+.col-slot{
+    min-width: var(--freeze-0);
+    width: var(--freeze-0);
+    max-width: var(--freeze-0);
+    text-align: center;
+    box-sizing: border-box;
+}
+
+/* make all table cells box-sized so widths are stable */
+table.data th, table.data td, .fake-header td { box-sizing: border-box; }
+
+table.data thead th.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+table.data thead th.center {
+    text-align: center;
+}
+
+
+/* left offsets (work for header row and body rows) */
+.fake-header td.freeze-0, tbody td.freeze-0 { position: sticky; left: 0; }
+.fake-header td.freeze-1, tbody td.freeze-1 { position: sticky; left: var(--freeze-0); }
+.fake-header td.freeze-2, tbody td.freeze-2 { position: sticky; left: calc(var(--freeze-0) + var(--freeze-1)); }
+.fake-header td.freeze-3, tbody td.freeze-3 { position: sticky; left: calc(var(--freeze-0) + var(--freeze-1) + var(--freeze-2)); }
+.fake-header td.freeze-4, tbody td.freeze-4 { position: sticky; left: calc(var(--freeze-0) + var(--freeze-1) + var(--freeze-2) + var(--freeze-3)); }
+.fake-header td.freeze-5, tbody td.freeze-5{
+    position: sticky;
+    left: calc(var(--freeze-0) + var(--freeze-1) + var(--freeze-2) + var(--freeze-3) + var(--freeze-4));
+}
+
+/* Frozen header cells float over scrollable columns */
+.fake-header td.freeze-0,
+.fake-header td.freeze-1,
+.fake-header td.freeze-2,
+.fake-header td.freeze-3,
+.fake-header td.freeze-4,
+.fake-header td.freeze-5{
+    z-index: 24;
+    background-clip: padding-box;
+    border-right: 1px solid var(--border);
+}
+
+/* Body frozen cells: opaque so scrolled columns don’t show through */
+tbody td.freeze-0,
+tbody td.freeze-1,
+tbody td.freeze-2,
+tbody td.freeze-3,
+tbody td.freeze-4,
+tbody td.freeze-5{
+    z-index: 12;
+    background-color: var(--bg);
+    background-clip: padding-box;
+    border-right: 1px solid var(--border);
+}
+
+.fake-header td[class*="freeze-"],
+tbody td[class*="freeze-"]{
+    will-change: left;
+    transform: translateZ(0);
+}
+
+/* ---- FDR page small tweaks ---- */
+.fdr-scroll { max-height: none !important; overflow-y: visible !important; }
+.fdr-table table.data tbody td { padding: 7px 12px; }
+
+/* ---- Compact pages: reduce top gap under fixed nav ---- */
+.page--compact .page-toolbar{ margin-top: calc(-1 * var(--content-tuck)); padding-top: 0; }
+.page--compact .page-title{ margin: 0; }
+
+/* Bench rows dimming (no transparency bleed) */
+.table-wrap .table-scroll table.data tbody tr.muted-row td { color: #9ca3af !important; }
+.table-wrap .table-scroll table.data tbody tr.muted-row td.freeze-0,
+.table-wrap .table-scroll table.data tbody tr.muted-row td.freeze-1,
+.table-wrap .table-scroll table.data tbody tr.muted-row td.freeze-2,
+.table-wrap .table-scroll table.data tbody tr.muted-row td.freeze-3,
+.table-wrap .table-scroll table.data tbody tr.muted-row td.freeze-4,
+.table-wrap .table-scroll table.data tbody tr.muted-row td.freeze-5{
+    background-color: var(--bg) !important;
+}
+.table-wrap .table-scroll table.data tbody tr.muted-row td:not([class*="freeze-"]){
+    background-image: linear-gradient(rgba(255,255,255,.25), rgba(255,255,255,.25));
+    background-blend-mode: lighten;
+}
+
+/* ---------- Managers page: remap frozen lanes & widths ---------- */
+.table-wrap.managers-table{
+    --freeze-0: 44px;
+    --freeze-1: 180px;
+    --freeze-2: 70px;
+    --freeze-3: 60px;
+    --freeze-4: 60px;
+    --freeze-5: 60px;
+}
+
+.table-wrap.managers-table .col-slot{
+    min-width: var(--freeze-0); width: var(--freeze-0); max-width: var(--freeze-0);
+}
+.table-wrap.managers-table .col-player{
+    min-width: var(--freeze-1); width: var(--freeze-1); max-width: var(--freeze-1);
+}
+.table-wrap.managers-table .col-pos{
+    min-width: var(--freeze-5); width: var(--freeze-5); max-width: var(--freeze-5);
+}
+
+.table-wrap.managers-table .col-history{
+    min-width: var(--freeze-2); width: var(--freeze-2); max-width: var(--freeze-2);
+}
+.table-wrap.managers-table .col-status{
+    min-width: var(--freeze-3); width: var(--freeze-3); max-width: var(--freeze-3);
+}
+.table-wrap.managers-table .col-team{
+    min-width: var(--freeze-4); width: var(--freeze-4); max-width: var(--freeze-4);
+}
+
+.transfers-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    padding: 1rem 2rem;
+}
+
+.transfers-column {
+    min-width: 0;
+}
