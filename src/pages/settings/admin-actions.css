@@ -1,0 +1,19 @@
+.admin-actions { max-width: 820px; margin: 0 auto; padding: 28px 20px; }
+.admin-actions h1 { font-size: 1.65rem; }
+.admin-actions h2 { font-size: 1.15rem; margin: 28px 0 8px; }
+.admin-actions p, .admin-actions time { color: #48566a; line-height: 1.5; margin: 4px 0; }
+.admin-actions .action-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; padding: 18px 0; border-top: 1px solid #dbe1e9;
+}
+.admin-actions .btn { min-width: 84px; }
+.admin-actions .btn:disabled { opacity: .6; cursor: wait; }
+.admin-actions .run-result {
+    margin-top: 20px; padding: 16px; background: #f3f7fc;
+    border-left: 4px solid #1971c2; border-radius: 4px;
+}
+.admin-actions .run-result[data-state="success"] { border-color: #16834b; }
+.admin-actions .run-result[data-state="partial"] { border-color: #bb7100; }
+.admin-actions .run-result[data-state="failed"] { border-color: #c92a2a; }
+.admin-actions time, .admin-actions progress { display: block; font-size: .9rem; }
+.admin-actions progress { width: 100%; margin: 10px 0; }
