@@ -77,7 +77,6 @@ export default function ManagerLeaguesPage() {
             return r.data;
         },
         enabled: hasIds,
-        keepPreviousData: true,
     });
 
     // -----------------------------
@@ -95,32 +94,6 @@ export default function ManagerLeaguesPage() {
         },
         onSuccess: (_, league_id) => {
             navigate(`/league-progression/${league_id}`);
-        },
-    });
-
-    const standingsMut = useMutation({
-        mutationFn: async (league_id: number) => {
-            return qc.fetchQuery({
-                queryKey: ["standings", league_id],
-                queryFn: async () =>
-                    (await api.get(`/standings/${league_id}/`)).data,
-            });
-        },
-        onSuccess: (_, league_id) => {
-            navigate(`/standings/${league_id}`);
-        },
-    });
-
-    const liveMut = useMutation({
-        mutationFn: async (league_id: number) => {
-            return qc.fetchQuery({
-                queryKey: ["live", league_id],
-                queryFn: async () =>
-                    (await api.get(`/live/${league_id}/`)).data,
-            });
-        },
-        onSuccess: (_, league_id) => {
-            navigate(`/live/${league_id}`);
         },
     });
 
@@ -144,6 +117,13 @@ export default function ManagerLeaguesPage() {
 
     return (
         <main className="mx-auto max-w-6xl px-4 page--compact">
+            <form onSubmit={submit} style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
+                <input aria-label="Manager IDs" placeholder="Manager IDs" value={input}
+                       onChange={event => setInput(event.target.value)} />
+                <button className="btn" type="submit">Load leagues</button>
+                <button className="btn" type="button" onClick={clearIds}>Clear</button>
+            </form>
+            {first && <h2>{managerName}</h2>}
             <div className="table-wrap">
                 <div className="table-scroll">
                     <table className="data" style={{ minWidth: 720 }}>
@@ -190,14 +170,7 @@ export default function ManagerLeaguesPage() {
                                             <button
                                                 type="button"
                                                 className="btn"
-                                                onClick={() =>
-                                                    standingsMut.mutate(
-                                                        lg.league_id
-                                                    )
-                                                }
-                                                disabled={
-                                                    standingsMut.isPending
-                                                }
+                                                onClick={() => navigate(`/standings/${lg.league_id}?${sp}`)}
                                             >
                                                 Standings
                                             </button>
@@ -205,12 +178,7 @@ export default function ManagerLeaguesPage() {
                                             <button
                                                 type="button"
                                                 className="btn"
-                                                onClick={() =>
-                                                    liveMut.mutate(
-                                                        lg.league_id
-                                                    )
-                                                }
-                                                disabled={liveMut.isPending}
+                                                onClick={() => navigate(`/live/${lg.league_id}?${sp}`)}
                                             >
                                                 Live
                                             </button>
