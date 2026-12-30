@@ -17,6 +17,7 @@ export default function TopNav() {
         pathname.includes("/players") ||
         pathname.includes("/defence") ||
         pathname.includes("/transfers") ||
+        pathname.includes("/price-changes") ||
         pathname.includes("/predictions");
 
 
@@ -121,6 +122,7 @@ export default function TopNav() {
                                     <DropdownLink to="/players" label="Players" onClick={() => setPlayersOpen(false)}/>
                                     <DropdownLink to="/defence" label="Defence" onClick={() => setPlayersOpen(false)}/>
                                     <DropdownLink to="/transfers" label="Transfers" onClick={() => setPlayersOpen(false)}/>
+                                    <DropdownLink to="/price-changes" label="Price Changes" onClick={() => setPlayersOpen(false)}/>
                                     <DropdownLink to="/predictions" label="Predictions" onClick={() => setPlayersOpen(false)}/>
                                 </div>
                             )}

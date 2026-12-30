@@ -16,6 +16,7 @@ import ManagerLeaguesPage from "./pages/managers/manager-leagues";
 import LeagueStandingsPage from "./pages/managers/standings";
 import ManagerLeagueProgressionPage from "./pages/managers/league-progression";
 import PredictionsPage from "./pages/players/predictions";
+import PriceChangesPage from "./pages/players/price-changes";
 import PlayerStatusPage from "./pages/settings/player-status";
 import AdminActionsPage from "./pages/settings/admin-actions";
 
@@ -54,6 +55,7 @@ export default function App() {
                 <Route path="/defence" element={<DefencePage />} />
                 <Route path="/transfers" element={<TransfersPage />} />
                 <Route path="/predictions" element={<PredictionsPage />} />
+                <Route path="/price-changes" element={<PriceChangesPage />} />
                 <Route path="/managers" element={<ManagersPage />} />
                 <Route path="/manager-leagues" element={<ManagerLeaguesPage />} />
                 <Route path="/standings/:league_id" element={<LeagueStandingsPage />} />

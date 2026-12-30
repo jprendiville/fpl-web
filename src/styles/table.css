@@ -329,3 +329,25 @@ tbody td[class*="freeze-"]{
 .transfers-column {
     min-width: 0;
 }
+
+.transfers-column .filters-row {
+    flex-wrap: wrap;
+    min-width: 0;
+}
+.transfers-column .filters-row label {
+    flex: 1 1 130px;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+}
+.transfers-column .filters-row :is(input, select) {
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+}
+@media (max-width: 800px) {
+    .transfers-grid { padding-inline: 0; gap: 8px; }
+    .transfers-column { --page-indent: 6px; }
+}
+@media (max-width: 600px) {
+    .transfers-grid { grid-template-columns: 1fr; }
+}

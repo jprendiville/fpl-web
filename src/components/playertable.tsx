@@ -17,7 +17,8 @@ import "../styles/table.css";
 import { FREEZE_KEYS, COL_WIDTH_CLASS } from "../features/players/player-utils";
 import { usePlayerParams } from "../features/players/player-params";
 import PaginationBar from "./paginationbar";
-import { normalizeToPage, getFdrColors } from "../features/teams/team-utils";
+import { getFdrColors } from "../features/teams/team-utils";
+import { usePlayerOptions } from "../features/players/use-player-options";
 import PlayerHistoryModal from "../pages/players/player-history";
 
 type AnyRow = Record<string, unknown>;
@@ -144,59 +145,7 @@ export default function PlayerTable({
         staleTime: 5 * 60 * 1000,
     });
 
-    // ---- Options: fetch all Teams ----
-    const { data: teamsApi } = useQuery({
-        queryKey: ["teams-options"],
-        queryFn: async (): Promise<DRFPage<any>> => {
-            const r = await api.get("/teams/");
-            return normalizeToPage(r.data);
-        },
-        staleTime: 5 * 60 * 1000,
-    });
-
-    const teamOptions = useMemo(() => {
-        const list = teamsApi?.results ?? [];
-        if (list.length) {
-            return list.map((t: any) => ({
-                id: t.id,
-                label: t.short_name || t.name || String(t.id),
-            }));
-        }
-        const seen = new Map<number, string>();
-        rows.forEach((r: AnyRow) => {
-            const t = r["team"] as any;
-            if (t && typeof t.id === "number")
-                seen.set(t.id, t.short_name || t.name || String(t.id));
-        });
-        return Array.from(seen, ([id, label]) => ({ id, label }));
-    }, [teamsApi, rows]);
-
-    // ---- Options: fetch all Element Types ----
-    const { data: typesApi } = useQuery({
-        queryKey: ["types-options"],
-        queryFn: async (): Promise<DRFPage<any>> => {
-            const r = await api.get("/element-types/");
-            return r.data;
-        },
-        staleTime: 5 * 60 * 1000,
-    });
-
-    const typeOptions = useMemo(() => {
-        const list = typesApi?.results ?? [];
-        if (list.length) {
-            return list.map((t: any) => ({
-                id: t.id,
-                label: t.singular_name_short || t.singular_name || t.name || String(t.id),
-            }));
-        }
-        const seen = new Map<number, string>();
-        rows.forEach((r: AnyRow) => {
-            const t = r["type"] as any;
-            if (t && typeof t.id === "number")
-                seen.set(t.id, t.singular_name_short || t.singular_name || String(t.id));
-        });
-        return Array.from(seen, ([id, label]) => ({ id, label }));
-    }, [typesApi, rows]);
+    const { teamOptions, typeOptions } = usePlayerOptions();
 
     // ---- Pagination calculations ----
     const pageSize = (() => {

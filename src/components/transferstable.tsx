@@ -16,18 +16,22 @@ import "../styles/table.css";
 import { COL_WIDTH_CLASS } from "../features/players/player-utils";
 import { useTransferParams } from "../features/players/transfer-params";
 import PaginationBar from "./paginationbar";
-import { normalizeToPage } from "../features/teams/team-utils";
+import { usePlayerOptions } from "../features/players/use-player-options";
+import { formatPrice } from "../lib/columns";
 import PlayerHistoryModal from "../pages/players/player-history";
 import {RiInformation2Line} from "react-icons/ri";
 
 type AnyRow = Record<string, unknown>;
 type DRFPage<T> = { count: number; next: string | null; previous: string | null; results: T[] };
 
-interface TransfersTableProps {
-    endpoint: string;
-    title: string;
-    transferField: string;
-}
+type TransfersTableProps = { title: string; endpoint: string } & (
+    { transferField: string; direction?: never } |
+    { direction: "rises" | "falls"; transferField?: never }
+);
+
+const PRICE_COLUMNS = ["web_name", "history", "status", "team", "type",
+    "old_cost", "now_cost", "cost_change_event", "selected_by_percent"];
+const PRICE_PAGE_SIZE = 20;
 
 const TRANSFER_COLUMNS = [
     "web_name",
@@ -45,7 +49,7 @@ const BASE_OVERRIDES: ColumnMap = {
     selected_by_percent: { label: "Ownership", align: "right" },
 };
 
-export default function TransfersTable({ endpoint, title, transferField }: TransfersTableProps) {
+export default function TransfersTable({ endpoint, title, transferField, direction }: TransfersTableProps) {
     const {
         page,
         fType,
@@ -58,24 +62,24 @@ export default function TransfersTable({ endpoint, title, transferField }: Trans
         goFirst,
         goLast,
         clearFilters,
-    } = useTransferParams(title === "Transfers In" ? "in" : "out");
+    } = useTransferParams(direction ?? (transferField === "transfers_in_event" ? "in" : "out"));
 
-    // ---- Fetch transfers ----
-    const { data, isLoading } = useQuery({
-        queryKey: ["transfers", endpoint, page, fType, fTeam, fStatus, fMaxPriceUi],
+    const { data, isLoading, isError, refetch } = useQuery({
+        queryKey: [direction ? "price-changes" : "transfers", endpoint, direction ? null : page,
+            fType, fTeam, fStatus, fMaxPriceUi],
         queryFn: async (): Promise<DRFPage<AnyRow>> => {
             const resp = await api.get(endpoint, {
                 params: {
-                    page,
+                    ...(!direction ? { page } : {}),
                     ...(fType ? { player_type: fType } : {}),
                     ...(fTeam ? { player_team: fTeam } : {}),
                     ...(fStatus ? { status: fStatus } : {}),
                     ...(Number.isFinite(fMaxCostTenths) ? { max_cost: fMaxCostTenths } : {}),
                 },
             });
-            return resp.data;
+            if (!direction) return resp.data;
+            return { results: resp.data, count: resp.data.length, next: null, previous: null };
         },
-        keepPreviousData: true,
     });
 
     // ---- Fetch status metadata ----
@@ -99,94 +103,47 @@ export default function TransfersTable({ endpoint, title, transferField }: Trans
         return map;
     }, [statusApi]);
 
-    // ---- Normalize rows ----
-    const rows = (data?.results ?? []).map((row: any) => ({
-        ...row,
-        transfers: row[transferField],
+    const source = data?.results ?? [];
+    const sign = direction === "rises" ? 1 : -1;
+    const movers = direction ? source
+        .filter(row => sign * Number(row.cost_change_event) > 0)
+        .sort((a, b) => sign * (Number(b.cost_change_event) - Number(a.cost_change_event))) : [];
+    const rows: AnyRow[] = direction
+        ? movers.slice((page - 1) * PRICE_PAGE_SIZE, page * PRICE_PAGE_SIZE).map(row => ({
+            ...row,
+            team: { short_name: row.team },
+            type: { singular_name_short: row.position },
+            status: statusLookup.get(String(row.status)),
+        }))
+        : source.map(row => ({ ...row, transfers: row[transferField] }));
 
-        // Normalise status to match PlayerTable / PredictionsTable
-        status: row.status,
-    }));
-
-    // ---- Status override ----
-    const STATUS_OVERRIDE: ColumnMap = {
+    const mergedOverrides: ColumnMap = {
+        ...BASE_OVERRIDES,
+        old_cost: { label: "Old", align: "right", format: v => formatPrice(v, "£") },
+        now_cost: { label: "Now" },
+        cost_change_event: {
+            label: "Change", align: "right",
+            format: v => <strong style={{ color: Number(v) > 0 ? "#087352" : "#b02744" }}>
+                {Number(v) > 0 ? "+" : "−"}{formatPrice(Math.abs(Number(v)), "£")}
+            </strong>,
+        },
         status: {
-            label: "Status",
-            value: () => null,
-            format: (value: any, row: AnyRow) => {
-                const colour = row.status?.colour || "#999";
-                const description = row.status?.description || "";
-
-                return (
-                    <div
-                        style={{
-                            display: "grid",
-                            placeItems: "center",
-                        }}
-                        title={description}
-                    >
-                        <div
-                            style={{
-                                width: 12,
-                                height: 12,
-                                borderRadius: "50%",
-                                backgroundColor: colour,
-                                border: "1px solid #666",
-                            }}
-                        />
-                    </div>
-                );
+            label: "Status", align: "center",
+            format: value => {
+                const status = value as { colour?: string; description?: string } | undefined;
+                return <span title={status?.description} aria-label={status?.description}
+                    style={{ display: "inline-block", width: 12, height: 12, borderRadius: "50%",
+                        backgroundColor: status?.colour || "#999", border: "1px solid #666" }} />;
             },
         },
     };
 
-    const mergedOverrides: ColumnMap = {
-        ...BASE_OVERRIDES,
-        ...STATUS_OVERRIDE,
-    };
+    const { columns } = buildColumnsOnly(rows, direction ? PRICE_COLUMNS : TRANSFER_COLUMNS,
+        mergedOverrides, { keepMissing: true });
 
-    const { columns } = buildColumnsOnly(rows, TRANSFER_COLUMNS, mergedOverrides, {
-        keepMissing: true,
-    });
-
-    // ---- Fetch Teams ----
-    const { data: teamsApi } = useQuery({
-        queryKey: ["teams-options"],
-        queryFn: async (): Promise<DRFPage<any>> => {
-            const r = await api.get("/teams/");
-            return normalizeToPage(r.data);
-        },
-        staleTime: 5 * 60 * 1000,
-    });
-
-    const teamOptions = useMemo(() => {
-        const list = teamsApi?.results ?? [];
-        return list.map((t: any) => ({
-            id: t.id,
-            label: t.short_name || t.name || String(t.id),
-        }));
-    }, [teamsApi]);
-
-    // ---- Fetch Element Types ----
-    const { data: typesApi } = useQuery({
-        queryKey: ["types-options"],
-        queryFn: async (): Promise<DRFPage<any>> => {
-            const r = await api.get("/element-types/");
-            return r.data;
-        },
-        staleTime: 5 * 60 * 1000,
-    });
-
-    const typeOptions = useMemo(() => {
-        const list = typesApi?.results ?? [];
-        return list.map((t: any) => ({
-            id: t.id,
-            label: t.singular_name_short || t.singular_name || t.name || String(t.id),
-        }));
-    }, [typesApi]);
-
-    const pageSize = 20;
-    const totalPages = data?.count ? Math.ceil(data.count / pageSize) : 1;
+    const { teamOptions, typeOptions } = usePlayerOptions();
+    const totalPages = direction ? Math.max(1, Math.ceil(movers.length / PRICE_PAGE_SIZE))
+        : data?.count ? Math.ceil(data.count / 20) : 1;
 
     const [hist, setHist] = useState<{ id: number; summary: any } | null>(null);
 
@@ -341,7 +298,7 @@ export default function TransfersTable({ endpoint, title, transferField }: Trans
                                                 ? "center"
                                                 : "";
                                     const rendered = cfg.format
-                                        ? cfg.format(v, row)
+                                        ? cfg.format(v)
                                         : formatCell(v);
 
                                     const widthCls = COL_WIDTH_CLASS[c] || "";
@@ -374,7 +331,9 @@ export default function TransfersTable({ endpoint, title, transferField }: Trans
                         {!rows.length && (
                             <tr>
                                 <td colSpan={columns.length} style={{ padding: 16 }}>
-                                    No results
+                                    {isLoading ? "Loading…" : isError
+                                        ? <button className="btn" onClick={() => refetch()}>Retry loading</button>
+                                        : "No results"}
                                 </td>
                             </tr>
                         )}

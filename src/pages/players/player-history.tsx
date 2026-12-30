@@ -22,9 +22,9 @@ type HistoryRow = {
 };
 
 type PlayerSummary = {
-    web_name?: string;
-    team?: { short_name?: string; name?: string };
-    type?: { singular_name_short?: string; singular_name?: string; name?: string };
+    name?: string;
+    team?: string;
+    type?: string;
     now_cost?: number;
     total_points?: number;
     form?: string | number;

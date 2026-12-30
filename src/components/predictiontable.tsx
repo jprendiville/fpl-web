@@ -16,7 +16,8 @@ import "../styles/table.css";
 import { FREEZE_KEYS, COL_WIDTH_CLASS } from "../features/players/player-utils";
 import { usePlayerParams } from "../features/players/player-params";
 import PaginationBar from "./paginationbar";
-import { normalizeToPage, getFdrColors } from "../features/teams/team-utils";
+import { getFdrColors } from "../features/teams/team-utils";
+import { usePlayerOptions } from "../features/players/use-player-options";
 import PredictionHistoryModal from "../pages/players/prediction-history";
 import {RiInformation2Line} from "react-icons/ri";
 
@@ -167,41 +168,7 @@ export default function PredictionsTable({
         { keepMissing: true }
     );
 
-    // ---- Fetch teams ----
-    const { data: teamsApi } = useQuery({
-        queryKey: ["teams-options"],
-        queryFn: async (): Promise<DRFPage<any>> => {
-            const r = await api.get("/teams/");
-            return normalizeToPage(r.data);
-        },
-        staleTime: 5 * 60 * 1000,
-    });
-
-    const teamOptions = useMemo(() => {
-        const list = teamsApi?.results ?? [];
-        return list.map((t: any) => ({
-            id: t.id,
-            label: t.short_name || t.name || String(t.id),
-        }));
-    }, [teamsApi]);
-
-    // ---- Fetch element types ----
-    const { data: typesApi } = useQuery({
-        queryKey: ["types-options"],
-        queryFn: async (): Promise<DRFPage<any>> => {
-            const r = await api.get("/element-types/");
-            return r.data;
-        },
-        staleTime: 5 * 60 * 1000,
-    });
-
-    const typeOptions = useMemo(() => {
-        const list = typesApi?.results ?? [];
-        return list.map((t: any) => ({
-            id: t.id,
-            label: t.singular_name_short || t.singular_name || t.name || String(t.id),
-        }));
-    }, [typesApi]);
+    const { teamOptions, typeOptions } = usePlayerOptions();
 
     // ---- Pagination ----
     const pageSize = 20;
