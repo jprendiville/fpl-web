@@ -21,6 +21,7 @@ export default function TopNav() {
 
 
     const teamsActive =
+        pathname.includes("/live-fixtures") ||
         pathname.includes("/fdr") ||
         pathname.includes("/league-table");
 
@@ -150,6 +151,7 @@ export default function TopNav() {
                             {teamsOpen && (
                                 <div id="teams-menu" role="menu" className="dropdown-menu">
                                     <DropdownLink to="/fdr" label="FDR" onClick={() => setTeamsOpen(false)}/>
+                                    <DropdownLink to="/live-fixtures" label="Live Fixtures" onClick={() => setTeamsOpen(false)}/>
                                     <DropdownLink to="/league-table" label="League Table" onClick={() => setTeamsOpen(false)}/>
                                 </div>
                             )}

@@ -9,6 +9,7 @@ import DefencePage from "./pages/players/defence";
 import TransfersPage from "./pages/players/transfers";
 import NotFound from "./pages/notfound";
 import FdrPage from "./pages/teams/fdr";
+import LiveFixturesPage from "./pages/teams/live-fixtures";
 import LeagueTablePage from "./pages/teams/league-table";
 import ManagersPage from "./pages/managers/managers";
 import ManagerLeaguesPage from "./pages/managers/manager-leagues";
@@ -32,7 +33,7 @@ const queryClient = new QueryClient({
 
 // Global spinner component
 function GlobalSpinner() {
-    const isFetching = useIsFetching({ predicate: q => q.queryKey[0] !== "admin-actions" });
+    const isFetching = useIsFetching({ predicate: q => !["admin-actions", "live-fixtures"].includes(String(q.queryKey[0])) });
     const isMutating = useIsMutating();   // active mutations
 
     return <LoadingOverlay active={isFetching > 0 || isMutating > 0} />;
@@ -58,6 +59,7 @@ export default function App() {
                 <Route path="/standings/:league_id" element={<LeagueStandingsPage />} />
                 <Route path="/live/:league_id" element={<LeagueStandingsPage live />} />
                 <Route path="/fdr" element={<FdrPage />} />
+                <Route path="/live-fixtures" element={<LiveFixturesPage />} />
                 <Route path="/league-table" element={<LeagueTablePage />} />
                 <Route path="/league-progression" element={<ManagerLeagueProgressionPage />} />
                 <Route path="/league-progression/:league_id" element={<ManagerLeagueProgressionPage />} />

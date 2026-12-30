@@ -1,0 +1,27 @@
+.live-fixtures { max-width: 860px; padding: 24px 16px 60px; margin: auto; color: #17243b; }
+.live-fixtures header { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.live-fixtures h1 { margin: 0 auto 0 0; font-size: 1.65rem; }
+.live-fixtures select { padding: 7px; background: white; border: 1px solid #c9d4df; border-radius: 6px; }
+.live-fixtures .fixture-info { font-size: .88rem; color: #526379; }
+.live-fixtures [role=alert] { padding: 12px; background: #fff3d4; color: #744700; }
+.live-fixtures h2 { font-size: .95rem; margin: 24px 0 0; padding: 10px 16px; background: #eaf3fc; border-radius: 8px 8px 0 0; }
+.live-fixtures details { border-bottom: 1px solid #e1e7ee; }
+.live-fixtures .fixture-grid { display: grid; grid-template-columns: 1fr 24% 1fr; align-items: center; gap: 8px; overflow-wrap: anywhere; }
+.live-fixtures .fixture-grid > :first-child { text-align: right; }
+.live-fixtures summary { position: relative; cursor: pointer; padding: 12px 20px; }
+.live-fixtures summary::-webkit-details-marker { display: none; }
+.live-fixtures summary::after { content: "+"; position: absolute; right: 6px; color: #496886; }
+.live-fixtures details[open] summary::after { content: "−"; }
+.live-fixtures summary:hover, .live-fixtures details[open] summary { background: #f3f8fd; }
+.live-fixtures .score { text-align: center; font-weight: 700; justify-self: center; font-variant-numeric: tabular-nums; }
+.live-fixtures small { display: block; font-size: .7rem; }
+.live-fixtures .playing { color: #00724c; }
+.live-fixtures .fixture-stats { font-size: .85rem; line-height: 1.65; }
+.live-fixtures .fixture-stats .fixture-grid { padding: 10px 20px; border-top: 1px solid #e1e7ee; align-items: start; }
+.live-fixtures .fixture-stats span { text-align: center; text-transform: capitalize; color: #526379; }
+.live-fixtures .fixture-stats p { text-align: center; }
+@media (max-width: 560px) {
+    .live-fixtures { padding: 16px 8px; font-size: .87rem; }
+    .live-fixtures h1 { width: 100%; }
+    .live-fixtures .fixture-stats .fixture-grid { grid-template-columns: 1fr 30% 1fr; padding: 8px; font-size: .78rem; }
+}
