@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useManagerInput } from "./use-manager-input";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../lib/api";
@@ -43,13 +43,11 @@ function Movement({ entry_rank, entry_last_rank, movement }: Partial<League>) {
 
 export default function ManagerLeaguesPage() {
     const [sp, setSp] = useSearchParams();
-    const [input, setInput] = useState(sp.get("ids") ?? "");
     const navigate = useNavigate();
     const qc = useQueryClient();
 
-    useEffect(() => setInput(sp.get("ids") ?? ""), [sp]);
-
-    const idsParam = useMemo(() => (sp.get("ids") ?? "").trim(), [sp]);
+    const idsParam = (sp.get("ids") ?? "").trim();
+    const {input, setInput, clearInput} = useManagerInput(idsParam);
     const hasIds = idsParam.length > 0;
 
     function submit(e: React.FormEvent) {
@@ -64,7 +62,7 @@ export default function ManagerLeaguesPage() {
     }
 
     function clearIds() {
-        setInput("");
+        clearInput();
         setSp({});
     }
 

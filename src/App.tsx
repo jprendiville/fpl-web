@@ -11,6 +11,7 @@ import NotFound from "./pages/notfound";
 import FdrPage from "./pages/teams/fdr";
 import LiveFixturesPage from "./pages/teams/live-fixtures";
 import LeagueTablePage from "./pages/teams/league-table";
+import TransferPlanner from "./pages/managers/transfer-planner";
 import ManagersPage from "./pages/managers/managers";
 import ManagerLeaguesPage from "./pages/managers/manager-leagues";
 import LeagueStandingsPage from "./pages/managers/standings";
@@ -35,7 +36,7 @@ const queryClient = new QueryClient({
 
 // Global spinner component
 function GlobalSpinner() {
-    const isFetching = useIsFetching({ predicate: q => !["admin-actions", "live-fixtures"].includes(String(q.queryKey[0])) });
+    const isFetching = useIsFetching({ predicate: q => !["admin-actions", "live-fixtures", "planner-preview", "manager-defaults"].includes(String(q.queryKey[0])) });
     const isMutating = useIsMutating();   // active mutations
 
     return <LoadingOverlay active={isFetching > 0 || isMutating > 0} />;
@@ -58,6 +59,7 @@ export default function App() {
                 <Route path="/predictions" element={<PredictionsPage />} />
                 <Route path="/prediction-evaluator" element={<PredictionEvaluator />} />
                 <Route path="/price-changes" element={<PriceChangesPage />} />
+                <Route path="/transfer-planner" element={<TransferPlanner />} />
                 <Route path="/managers" element={<ManagersPage />} />
                 <Route path="/manager-leagues" element={<ManagerLeaguesPage />} />
                 <Route path="/standings/:league_id" element={<LeagueStandingsPage />} />

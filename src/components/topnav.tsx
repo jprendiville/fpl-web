@@ -4,6 +4,8 @@ import "../styles/topnav.css";
 
 export default function TopNav() {
     const [playersOpen, setPlayersOpen] = useState(false);
+    const [managersOpen, setManagersOpen] = useState(false);
+    const managersRef = useRef<HTMLDivElement | null>(null);
     const [teamsOpen, setTeamsOpen] = useState(false);
     const [settingsOpen, setSettingsOpen] = useState(false);   // NEW
 
@@ -33,12 +35,14 @@ export default function TopNav() {
 
     useEffect(() => {
         const onDocClick = (e: MouseEvent) => {
+            if (!managersRef.current?.contains(e.target as Node)) setManagersOpen(false);
             if (playersRef.current && !playersRef.current.contains(e.target as Node)) setPlayersOpen(false);
             if (teamsRef.current && !teamsRef.current.contains(e.target as Node)) setTeamsOpen(false);
             if (settingsRef.current && !settingsRef.current.contains(e.target as Node)) setSettingsOpen(false); // NEW
         };
         const onEsc = (e: KeyboardEvent) => {
             if (e.key === "Escape") {
+                setManagersOpen(false);
                 setPlayersOpen(false);
                 setTeamsOpen(false);
                 setSettingsOpen(false); // NEW
@@ -123,25 +127,24 @@ export default function TopNav() {
                                     <DropdownLink to="/players" label="Players" onClick={() => setPlayersOpen(false)}/>
                                     <DropdownLink to="/defence" label="Defence" onClick={() => setPlayersOpen(false)}/>
                                     <DropdownLink to="/transfers" label="Transfers" onClick={() => setPlayersOpen(false)}/>
-                                    <DropdownLink to="/prediction-evaluator" label="Prediction Evaluator" onClick={() => setPlayersOpen(false)}/>
                                     <DropdownLink to="/price-changes" label="Price Changes" onClick={() => setPlayersOpen(false)}/>
                                     <DropdownLink to="/predictions" label="Predictions" onClick={() => setPlayersOpen(false)}/>
+                                    <DropdownLink to="/prediction-evaluator" label="Prediction Evaluator" onClick={() => setPlayersOpen(false)}/>
                                 </div>
                             )}
                         </div>
 
                         {/* Managers */}
-                        <NavLink
-                            to="/managers"
-                            className="nav-btn"
-                            style={({isActive}) => ({
-                                ...linkBase,
-                                color: isActive ? colors.onAccent : colors.text,
-                                background: isActive ? colors.accent : "transparent",
-                            })}
-                        >
-                            Managers
-                        </NavLink>
+                        <div style={{position: "relative"}} ref={managersRef}>
+                            <button type="button" aria-expanded={managersOpen}
+                                className={"nav-btn " + (managersOpen || ["/managers", "/manager-leagues", "/transfer-planner"].includes(pathname) ? "nav-active" : "")}
+                                onClick={() => setManagersOpen(v => !v)}>Managers</button>
+                            {managersOpen && <div role="menu" className="dropdown-menu">
+                                <DropdownLink to="/managers" label="Managers" onClick={() => setManagersOpen(false)}/>
+                                <DropdownLink to="/manager-leagues" label="Manager Leagues" onClick={() => setManagersOpen(false)}/>
+                                <DropdownLink to="/transfer-planner" label="Transfer Planner" onClick={() => setManagersOpen(false)}/>
+                            </div>}
+                        </div>
 
                         {/* Teams dropdown */}
                         <div style={{position: "relative"}} ref={teamsRef}>

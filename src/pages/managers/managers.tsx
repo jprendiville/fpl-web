@@ -1,5 +1,5 @@
 // src/pages/managers.tsx
-import { useEffect, useMemo, useState } from "react";
+import { useManagerInput } from "./use-manager-input";
 import { Link, useSearchParams } from "react-router-dom";  // <-- Link added
 import ManagerTable from "../../components/managertable";
 import type { ColumnMap } from "../../lib/columns";
@@ -27,11 +27,8 @@ const MANAGER_OVERRIDES: ColumnMap = {
 
 export default function ManagersPage() {
     const [sp, setSp] = useSearchParams();
-    const [input, setInput] = useState(sp.get("ids") ?? "");
-
-    useEffect(() => setInput(sp.get("ids") ?? ""), [sp]);
-
-    const idsParam = useMemo(() => (sp.get("ids") ?? "").trim(), [sp]);
+    const idsParam = (sp.get("ids") ?? "").trim();
+    const {input, setInput, clearInput} = useManagerInput(idsParam);
     const hasIds = idsParam.length > 0;
 
     function submit(e: React.FormEvent) {
@@ -46,7 +43,7 @@ export default function ManagersPage() {
     }
 
     function clearIds() {
-        setInput("");
+        clearInput();
         setSp({});
     }
 
@@ -80,6 +77,7 @@ export default function ManagersPage() {
                     {hasIds && (
                         <>
                             <button type="button" className="btn" onClick={clearIds}>Clear</button>
+                            <Link className="btn" to={"/transfer-planner?id=" + idsParam.split(",")[0]}>Transfer Planner</Link>
                             <Link
                                 to={leaguesHref}
                                 className="btn"
