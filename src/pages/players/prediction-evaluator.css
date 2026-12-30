@@ -1,0 +1,55 @@
+.evaluator header, .evaluator dl {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.evaluator header .page-title { margin-right: auto; }
+.evaluator .btn[aria-pressed=true] {
+    background: var(--header-bg);
+    color: var(--header-text);
+}
+.evaluator .filters-row {
+    flex-wrap: wrap;
+    min-width: 0;
+}
+.evaluator .filters-row label {
+    font-size: 12px;
+    color: #374151;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+}
+.evaluator .filters-row label:has(input[type=number]) { flex-basis: 110px; }
+.evaluator .filters-row label:last-of-type { flex-basis: 190px; }
+.evaluator dl, .evaluator > p, .evaluator .ev-limit {
+    margin: 12px var(--page-indent);
+    font-size: 13px;
+    color: #374151;
+}
+.evaluator dl div {
+    flex: 1 1 135px;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+.evaluator dd {
+    margin: 4px 0 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+}
+.evaluator caption { padding: 10px 12px; text-align: left; font-weight: 700; }
+.evaluator .data button:not(.btn-history) {
+    background: none;
+    border: none;
+    font: inherit;
+    color: inherit;
+    padding: 0;
+    cursor: pointer;
+}
+.evaluator .data button:hover { text-decoration: underline; }
+.evaluator .shared { --bg: #cff7e7; --text: #095540; }
+.evaluator .above { --text: #087450; font-weight: 600; }
+.evaluator .below { --text: #b32942; font-weight: 600; }
+.evaluator .transfers-grid { padding: 0; gap: 0; }

@@ -128,7 +128,8 @@ table.data{
 }
 
 /* ---------------- HEADER ROW (FAKE, STICKY) ---------------- */
-.fake-header td.fake-th{
+.fake-header td.fake-th,
+table.data thead .fake-header th{
     position: sticky;
     top: 0;
     background: var(--header-bg);
@@ -225,7 +226,7 @@ table.data thead th.center {
 
 
 /* left offsets (work for header row and body rows) */
-.fake-header td.freeze-0, tbody td.freeze-0 { position: sticky; left: 0; }
+.fake-header .freeze-0, tbody td.freeze-0 { position: sticky; left: 0; }
 .fake-header td.freeze-1, tbody td.freeze-1 { position: sticky; left: var(--freeze-0); }
 .fake-header td.freeze-2, tbody td.freeze-2 { position: sticky; left: calc(var(--freeze-0) + var(--freeze-1)); }
 .fake-header td.freeze-3, tbody td.freeze-3 { position: sticky; left: calc(var(--freeze-0) + var(--freeze-1) + var(--freeze-2)); }
@@ -236,6 +237,7 @@ table.data thead th.center {
 }
 
 /* Frozen header cells float over scrollable columns */
+table.data thead .fake-header th.freeze-0,
 .fake-header td.freeze-0,
 .fake-header td.freeze-1,
 .fake-header td.freeze-2,

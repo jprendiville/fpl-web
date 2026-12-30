@@ -21,15 +21,15 @@ type HistoryRow = {
     clean_sheets?: number | null;
 };
 
-type PlayerSummary = {
+export type PlayerSummary = {
     name?: string;
     team?: string;
     type?: string;
-    now_cost?: number;
-    total_points?: number;
-    form?: string | number;
-    vapm?: string | number;
-    ep_next?: string | number;
+    now_cost?: number | null;
+    total_points?: number | null;
+    form?: string | number | null;
+    vapm?: string | number | null;
+    ep_next?: string | number | null;
 };
 
 type Props = {
@@ -181,7 +181,7 @@ function SummaryItem({ label, value }: { label: string; value: React.ReactNode }
     );
 }
 
-function formatMoney(now_cost?: number) {
+function formatMoney(now_cost?: number | null) {
     if (now_cost == null) return "-";
     // your API price is tenths (e.g., 57 => £5.7m). Adjust if different.
     const m = (now_cost / 10).toFixed(2);
