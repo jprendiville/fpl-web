@@ -4,12 +4,10 @@ import "../styles/topnav.css";
 
 export default function TopNav() {
     const [playersOpen, setPlayersOpen] = useState(false);
-    const [managersOpen, setManagersOpen] = useState(false);
     const [teamsOpen, setTeamsOpen] = useState(false);
     const [settingsOpen, setSettingsOpen] = useState(false);   // NEW
 
     const playersRef = useRef<HTMLDivElement | null>(null);
-    const managersRef = useRef<HTMLDivElement | null>(null);
     const teamsRef = useRef<HTMLDivElement | null>(null);
     const settingsRef = useRef<HTMLDivElement | null>(null);   // NEW
 
@@ -21,9 +19,9 @@ export default function TopNav() {
         pathname.includes("/transfers") ||
         pathname.includes("/predictions");
 
-    const managersActive = pathname.includes("/managers");
 
     const teamsActive =
+        pathname.includes("/live-fixtures") ||
         pathname.includes("/fdr") ||
         pathname.includes("/league-table");
 
@@ -34,14 +32,12 @@ export default function TopNav() {
     useEffect(() => {
         const onDocClick = (e: MouseEvent) => {
             if (playersRef.current && !playersRef.current.contains(e.target as Node)) setPlayersOpen(false);
-            if (managersRef.current && !managersRef.current.contains(e.target as Node)) setManagersOpen(false);
             if (teamsRef.current && !teamsRef.current.contains(e.target as Node)) setTeamsOpen(false);
             if (settingsRef.current && !settingsRef.current.contains(e.target as Node)) setSettingsOpen(false); // NEW
         };
         const onEsc = (e: KeyboardEvent) => {
             if (e.key === "Escape") {
                 setPlayersOpen(false);
-                setManagersOpen(false);
                 setTeamsOpen(false);
                 setSettingsOpen(false); // NEW
             }
@@ -155,6 +151,7 @@ export default function TopNav() {
                             {teamsOpen && (
                                 <div id="teams-menu" role="menu" className="dropdown-menu">
                                     <DropdownLink to="/fdr" label="FDR" onClick={() => setTeamsOpen(false)}/>
+                                    <DropdownLink to="/live-fixtures" label="Live Fixtures" onClick={() => setTeamsOpen(false)}/>
                                     <DropdownLink to="/league-table" label="League Table" onClick={() => setTeamsOpen(false)}/>
                                 </div>
                             )}
@@ -173,6 +170,7 @@ export default function TopNav() {
                             {settingsOpen && (
                                 <div id="settings-menu" role="menu" className="dropdown-menu">
                                     <DropdownLink to="/settings/player-status" label="Player Status" onClick={() => setSettingsOpen(false)}/>
+                                    <DropdownLink to="/settings/admin-actions" label="Admin actions" onClick={() => setSettingsOpen(false)}/>
                                 </div>
                             )}
                         </div>
