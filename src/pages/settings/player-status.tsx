@@ -17,7 +17,7 @@ export default function PlayerStatusPage() {
     const queryClient = useQueryClient();
 
     // ---- Load statuses ----
-    const { data, isLoading, error } = useQuery<PlayerStatus[]>({
+    const { data, isLoading, error, refetch } = useQuery<PlayerStatus[]>({
         queryKey: ["player-status"],
         queryFn: async () => {
             const r = await api.get("/settings/player-status/");
@@ -48,20 +48,17 @@ export default function PlayerStatusPage() {
         },
     });
 
-    function updateRow(idx: number, field: keyof PlayerStatus, value: any) {
+    function updateRow<K extends keyof PlayerStatus>(idx: number, field: K, value: PlayerStatus[K]) {
         if (!rows) return;
         const updated = [...rows];
         updated[idx] = { ...updated[idx], [field]: value };
         setRows(updated);
     }
 
-    if (isLoading || !rows) {
-        return <div className="mx-auto max-w-4xl px-4">Loading…</div>;
-    }
-
     if (error) {
-        return <div className="mx-auto max-w-4xl px-4">Error loading data</div>;
+        return <main role="alert">Couldn’t load player statuses. <button className="btn" onClick={() => refetch()}>Retry</button></main>;
     }
+    if (isLoading || !rows) return <main>Loading…</main>;
 
     return (
         <main className="mx-auto max-w-4xl px-4 page--compact">

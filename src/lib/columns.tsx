@@ -6,8 +6,8 @@ import type { ReactNode } from "react";
 const pick =
     (key: string) =>
         (v: unknown): ReactNode =>
-            typeof v === "object" && v !== null && key in (v as any)
-                ? String((v as any)[key])
+            typeof v === "object" && v !== null && key in v
+                ? String((v as Record<string, unknown>)[key])
                 : "";
 
 export type Align = "left" | "right" | "center";
@@ -21,6 +21,17 @@ export type ColumnConfig = {
 };
 
 export type ColumnMap = Record<string, ColumnConfig>;
+
+export const statusColumn: ColumnConfig = {
+    label: "Status",
+    format(value) {
+        const status = value as {colour?: string; description?: string} | null;
+        return <div title={status?.description ?? ""} style={{
+            width: 12, height: 12, margin: "auto", borderRadius: "50%",
+            backgroundColor: status?.colour ?? "#999", border: "1px solid #666",
+        }}/>;
+    },
+};
 
 /* number helpers */
 export function toNumber(v: unknown): number | null {

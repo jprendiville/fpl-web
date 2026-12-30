@@ -1,7 +1,10 @@
 // src/components/ManagerTable.tsx
 import type React from "react";
 import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import QueryError from "./query-error";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { statusColumn } from "../lib/columns";
+import { playerHistory } from "../features/players/player-history";
 import { api } from "../lib/api";
 
 import {
@@ -17,7 +20,6 @@ import "../styles/global.css";
 import "../styles/table.css";
 
 import {
-    FREEZE_KEYS as PLAYER_FREEZE_KEYS,
     COL_WIDTH_CLASS as PLAYER_COL_WIDTH_CLASS,
 } from "../features/players/player-utils";
 
@@ -25,7 +27,9 @@ import { normalizeToPage, getFdrColors } from "../features/teams/team-utils";
 import PlayerHistoryModal from "../pages/players/player-history";
 import {RiInformation2Line} from "react-icons/ri";
 
-type AnyRow = Record<string, unknown>;
+type AnyRow = Record<string, unknown> & {
+    next_games?: {event: number; opponents?: {color: number; text: string}}[];
+};
 
 const FDR_COLORS = getFdrColors();
 
@@ -45,39 +49,22 @@ const LOCAL_COL_WIDTH: Record<string, string> = {
 };
 
 // ---------------- STATUS OVERRIDE ----------------
-const STATUS_OVERRIDE: ColumnMap = {
-    status: {
-        label: "Status",
-        value: () => null,
-        format: (value: any, row: AnyRow) => {
-            const colour = row.status?.colour || "#999";
-            const description = row.status?.description || "";
-
-            return (
-                <div
-                    style={{
-                        display: "grid",
-                        placeItems: "center",
-                    }}
-                    title={description}
-                >
-                    <div
-                        style={{
-                            width: 12,
-                            height: 12,
-                            borderRadius: "50%",
-                            backgroundColor: colour,
-                            border: "1px solid #666",
-                        }}
-                    />
-                </div>
-            );
-        },
-    },
-};
+const STATUS_OVERRIDE: ColumnMap = {status: statusColumn};
 
 // ---------------- FLATTEN MANAGER PICKS ----------------
-function flattenManagerPicks(items: any[]): AnyRow[] {
+type Manager = {
+    information?: {id: number; formatted_name?: string; name?: string};
+    manager_team?: {display_active_chip?: string};
+    picks?: {
+        player?: AnyRow;
+        player_name?: string;
+        position: number;
+        is_sub: boolean;
+        format_expected_points?: string;
+    }[];
+};
+
+function flattenManagerPicks(items: Manager[]): AnyRow[] {
     const rows: AnyRow[] = [];
 
     for (const mgr of items) {
@@ -144,14 +131,14 @@ export default function ManagerTable({
     const haveIds = !!idsParam && idsParam.trim().length > 0;
 
     // ---- Fetch managers ----
-    const { data, isLoading } = useQuery({
+    const { data, isLoading, isError, refetch } = useQuery({
         queryKey: ["managers", idsParam],
         queryFn: async () => {
-            const resp = await api.get("/managers/", { params: { ids: idsParam } });
+            const resp = await api.get<{results: Manager[]}>("/managers/", { params: { ids: idsParam } });
             return resp.data;
         },
         enabled: haveIds,
-        keepPreviousData: true,
+        placeholderData: keepPreviousData,
     });
 
     const flatRows = useMemo(
@@ -172,7 +159,7 @@ export default function ManagerTable({
     // ---- Upcoming events ----
     const { data: events } = useQuery({
         queryKey: ["upcoming-events"],
-        queryFn: async () => (await api.get("/events/upcoming/")).data,
+        queryFn: async () => (await api.get<{id: number; deadline_time: string}[]>("/events/upcoming/")).data,
         staleTime: 5 * 60 * 1000,
     });
 
@@ -190,25 +177,9 @@ export default function ManagerTable({
     });
 
     // ---- History modal ----
-    const [hist, setHist] = useState<{ id: number; summary: any } | null>(null);
-
+    const [hist, setHist] = useState<ReturnType<typeof playerHistory> | null>(null);
     function openHistory(row: AnyRow) {
-        const teamObj = row["team"] as any;
-        const typeObj = row["type"] as any;
-
-        setHist({
-            id: Number(row["id"]),
-            summary: {
-                name: row["web_name"] as string,
-                team: teamObj?.short_name || teamObj?.name || "",
-                type: typeObj?.singular_name_short || typeObj?.singular_name || "",
-                now_cost: row["now_cost"],
-                total_points: row["total_points"],
-                form: row["form"],
-                vapm: row["vapm"],
-                ep_next: row["ep_next"],
-            },
-        });
+        setHist(playerHistory(row));
     }
 
     function submitIds(e: React.FormEvent) {
@@ -216,7 +187,7 @@ export default function ManagerTable({
     }
 
     return (
-        <main className="mx-auto max-w-6xl px-4 page--compact">
+        <section className="page--compact">
             {/* Toolbar */}
             <div className="page-toolbar">
                 <div
@@ -287,7 +258,7 @@ export default function ManagerTable({
                                             ? "center"
                                             : "";
 
-                                const i = LOCAL_FREEZE_KEYS.indexOf(c as any);
+                                const i = LOCAL_FREEZE_KEYS.findIndex(key => key === c);
                                 const freeze = i >= 0 ? `freeze-${i}` : "";
                                 const widthCls = LOCAL_COL_WIDTH[c] || "";
 
@@ -358,11 +329,11 @@ export default function ManagerTable({
                                                     ? "center"
                                                     : "";
                                         const rendered = cfg.format
-                                            ? cfg.format(v, row)
+                                            ? cfg.format(v)
                                             : formatCell(v);
 
                                         const i =
-                                            LOCAL_FREEZE_KEYS.indexOf(c as any);
+                                            LOCAL_FREEZE_KEYS.findIndex(key => key === c);
                                         const freeze =
                                             i >= 0 ? `freeze-${i}` : "";
                                         const widthCls =
@@ -411,9 +382,7 @@ export default function ManagerTable({
 
                                     {/* FDR cells */}
                                     {events?.map((ev) => {
-                                        const nextGames: any[] =
-                                            (row as AnyRow)["next_games"] ??
-                                            [];
+                                        const nextGames = row.next_games ?? [];
                                         const ng = nextGames.find(
                                             (g) => g.event === ev.id
                                         );
@@ -447,7 +416,7 @@ export default function ManagerTable({
                                     }
                                     style={{ padding: 16 }}
                                 >
-                                    {haveIds
+                                    {isError ? <QueryError retry={refetch}/> : haveIds
                                         ? "No results"
                                         : "Enter manager ID(s) and click Load"}
                                 </td>
@@ -464,7 +433,7 @@ export default function ManagerTable({
                 playerId={hist?.id ?? 0}
                 summary={hist?.summary}
             />
-        </main>
+        </section>
     );
 }
 

@@ -68,7 +68,7 @@ export default function ManagerLeaguesPage() {
         setSp({});
     }
 
-    const { data, isLoading, refetch } = useQuery({
+    const { data, isLoading, isError, refetch } = useQuery({
         queryKey: ["manager-leagues", idsParam],
         queryFn: async (): Promise<ManagerLeaguesResponse> => {
             const r = await api.get("/managers/leagues/", {
@@ -117,13 +117,17 @@ export default function ManagerLeaguesPage() {
 
     return (
         <main className="mx-auto max-w-6xl px-4 page--compact">
-            <form onSubmit={submit} style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
-                <input aria-label="Manager IDs" placeholder="Manager IDs" value={input}
+            <div className="page-toolbar">
+            <h1 className="page-title">Manager Leagues</h1>
+            <form onSubmit={submit} className="filters-row">
+                <input type="text" aria-label="Manager IDs" placeholder="Manager IDs" value={input}
                        onChange={event => setInput(event.target.value)} />
                 <button className="btn" type="submit">Load leagues</button>
                 <button className="btn" type="button" onClick={clearIds}>Clear</button>
             </form>
             {first && <h2>{managerName}</h2>}
+            </div>
+            {isError && <p role="alert">Couldn’t load leagues. <button className="btn" onClick={() => refetch()}>Retry</button></p>}
             <div className="table-wrap">
                 <div className="table-scroll">
                     <table className="data" style={{ minWidth: 720 }}>

@@ -5,6 +5,21 @@ import { normalizeToPage } from "../teams/team-utils";
 type Team = { id: number; name: string; short_name: string };
 type Position = { id: number; singular_name: string; singular_name_short: string };
 
+type Status = {status: string; description: string; colour: string};
+
+export function useStatusOptions() {
+    const {data} = useQuery({
+        queryKey: ["player-status-options"],
+        queryFn: async () => (await api.get<Status[]>("/settings/player-status/")).data,
+        staleTime: 300000,
+    });
+    return (data ?? []).map(s => ({
+        id: s.status,
+        label: s.description || s.status.toUpperCase(),
+        colour: s.colour,
+    }));
+}
+
 export function usePlayerOptions() {
     const teams = useQuery({
         queryKey: ["teams-options"],

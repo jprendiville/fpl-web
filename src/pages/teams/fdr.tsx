@@ -1,10 +1,13 @@
 // src/pages/teams/fdr.tsx
+import QueryError from "../../components/query-error";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api";
 import "../../styles/table.css";
-import { FREEZE_KEYS, getFdrColors, normalizeToPage } from "../../features/teams/team-utils";
+import { getFdrColors, normalizeToPage } from "../../features/teams/team-utils";
 
-type AnyRow = Record<string, unknown>;
+type AnyRow = Record<string, unknown> & {
+    next_games?: {event: number; opponents?: {color: number; text: string}}[];
+};
 type DRFPage<T> = { count: number; next: string | null; previous: string | null; results: T[] };
 
 const ENDPOINT = "/fdr/";
@@ -14,9 +17,9 @@ const TEAMS_ONLY = ["short_name", "name"];
 
 export default function TeamsPage() {
     // ---- Data: teams list ----
-    const { data, isLoading } = useQuery({
+    const { data, isLoading, isError, refetch } = useQuery({
         queryKey: ["teams-fdr"],
-        queryFn: async (): Promise<DRFPage<any>> => {
+        queryFn: async (): Promise<DRFPage<AnyRow>> => {
             const resp = await api.get(ENDPOINT);
             return normalizeToPage(resp.data);
         },
@@ -28,7 +31,7 @@ export default function TeamsPage() {
     // ---- Data: upcoming events (for headers) ----
     const { data: events } = useQuery({
         queryKey: ["upcoming-events"],
-        queryFn: async (): Promise<any[]> => {
+        queryFn: async (): Promise<{id: number; deadline_time: string}[]> => {
             const r = await api.get("/events/upcoming/");
             return r.data; // list of { id, name, deadline_time }
         },
@@ -80,11 +83,11 @@ export default function TeamsPage() {
                         {rows.map((row, idx) => (
                             <tr key={idx}>
                                 <td className="freeze-0 col-name">
-                                    {row["name"] || row["name"]}
+                                    {String(row.name ?? "")}
                                 </td>
 
                                 {events?.map(ev => {
-                                    const nextGames: any[] = (row as AnyRow)["next_games"] ?? [];
+                                    const nextGames = row.next_games ?? [];
                                     const ng = nextGames.find(g => g.event === ev.id);
                                     const opp = ng?.opponents;
                                     const bg =
@@ -106,7 +109,7 @@ export default function TeamsPage() {
                         {!rows.length && !isLoading && (
                             <tr>
                                 <td colSpan={(events?.length ?? 0) + 1} style={{ padding: 16 }}>
-                                    No results
+                                    {isLoading ? "Loading…" : isError ? <QueryError retry={refetch}/> : "No results"}
                                 </td>
                             </tr>
                         )}

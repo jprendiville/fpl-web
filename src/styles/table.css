@@ -25,7 +25,6 @@ html, body, #root { max-width: 100%; overflow-x: hidden; }
     --freeze-5: 0px;   /* off by default; Managers overrides */
 
     --page-gutter: 16px;
-    --content-tuck: 60px;
 
     /* NEW: navbar offset */
     --navbar-height: 60px;
@@ -36,7 +35,7 @@ html, body, #root { max-width: 100%; overflow-x: hidden; }
     position: sticky;
     z-index: 100;
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     row-gap: 8px;
     align-items: end;
     padding: 8px 0;
@@ -55,8 +54,8 @@ html, body, #root { max-width: 100%; overflow-x: hidden; }
 
 /* Filters row */
 .filters-row{
-    display:flex; flex-wrap:nowrap; gap:8px; align-items:end;
-    min-width:max-content;
+    display:flex; flex-wrap:wrap; gap:8px; align-items:end;
+    min-width:0;
 }
 .filters-row label{ display:grid; gap:4px; min-width:160px; flex:0 0 160px; }
 .filters-row select,
@@ -272,8 +271,11 @@ tbody td[class*="freeze-"]{
 .fdr-scroll { max-height: none !important; overflow-y: visible !important; }
 .fdr-table table.data tbody td { padding: 7px 12px; }
 
-/* ---- Compact pages: reduce top gap under fixed nav ---- */
-.page--compact .page-toolbar{ margin-top: calc(-1 * var(--content-tuck)); padding-top: 0; }
+@media (max-width: 600px) {
+    .filters-row label { flex: 1 1 135px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+    .filters-row :is(input, select) { min-width: 0; width: 100%; box-sizing: border-box; }
+    .transfers-column + .transfers-column main { padding-top: 0; }
+}
 .page--compact .page-title{ margin: 0; }
 
 /* Bench rows dimming (no transparency bleed) */

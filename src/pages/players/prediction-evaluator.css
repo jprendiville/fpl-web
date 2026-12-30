@@ -48,7 +48,7 @@
     padding: 0;
     cursor: pointer;
 }
-.evaluator .data button:hover { text-decoration: underline; }
+.evaluator .data thead button:hover { text-decoration: underline; }
 .evaluator .shared { --bg: #cff7e7; --text: #095540; }
 .evaluator .above { --text: #087450; font-weight: 600; }
 .evaluator .below { --text: #b32942; font-weight: 600; }

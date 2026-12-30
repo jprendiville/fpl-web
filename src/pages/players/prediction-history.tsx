@@ -16,16 +16,7 @@ type HistoryRow = {
     prediction?: number | null;
 };
 
-type PlayerSummary = {
-    web_name?: string;
-    team?: { short_name?: string; name?: string };
-    type?: { singular_name_short?: string; singular_name?: string; name?: string };
-    now_cost?: number;
-    total_points?: number;
-    form?: string | number;
-    vapm?: string | number;
-    ep_next?: string | number;
-};
+import type { PlayerSummary } from "./player-history";
 
 type Props = {
     open: boolean;
@@ -126,7 +117,7 @@ export default function PredictionHistoryModal({ open, onClose, playerId, summar
             {isError && (
                 <div style={{ marginTop: 8, color: "crimson" }}>
                     Failed to load prediction history
-                    {(error as any)?.message ? `: ${(error as any).message}` : ""}.
+                    {error?.message ? `: ${error.message}` : ""}.
                 </div>
             )}
         </Modal>
@@ -142,7 +133,7 @@ function SummaryItem({ label, value }: { label: string; value: React.ReactNode }
     );
 }
 
-function formatMoney(now_cost?: number) {
+function formatMoney(now_cost?: number | null) {
     if (now_cost == null) return "-";
     const m = (now_cost / 10).toFixed(2);
     return `£${m}`;

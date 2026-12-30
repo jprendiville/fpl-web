@@ -15,7 +15,7 @@ type Player = Required<PlayerSummary> & {
 };
 type Results = {
     weeks: number[]; gameweek: number | null; players: Player[];
-    default_minutes: number; default_actual: number;
+    default_minutes: number; default_actual: number; page_size: number;
 };
 const columns = {
     name: "Player", type: "Pos", team: "Team", fixtures: "Opponent", minutes: "Minutes",
@@ -57,6 +57,13 @@ function Summary({players}: {players: Player[]}) {
 
 type TableProps = {players: Player[]; open: (p: Player) => void};
 
+function HistoryCell({player, open}: {player: Player; open: TableProps["open"]}) {
+    return <td className="col-history center">
+        <button className="btn-history" title="View history" aria-label={"View history for " + player.name}
+                onClick={() => open(player)}><RiInformation2Line size={18}/></button>
+    </td>;
+}
+
 function Rankings({players, open}: TableProps) {
     const [limit, setLimit] = useState(10);
     const predicted = sorted(players, "predicted").slice(0, limit);
@@ -66,9 +73,10 @@ function Rankings({players, open}: TableProps) {
         return <div className="transfers-column">
             <div className="table-wrap"><div className="table-scroll"><table className="data">
             <caption>{title}</caption>
-            <thead><tr className="fake-header"><th>#</th><th>Player</th><th>Team</th><th className="num">Predicted</th><th className="num">Actual</th></tr></thead>
+            <thead><tr className="fake-header"><th>#</th><th>Player</th><th className="col-history center">History</th><th>Team</th><th className="num">Predicted</th><th className="num">Actual</th></tr></thead>
             <tbody>{rows.map((p, i) => <tr key={p.id} className={both.has(p.id) ? "shared" : ""}>
-                <td>{i + 1}</td><td><button onClick={() => open(p)}>{p.name}</button></td>
+                <td>{i + 1}</td><td>{p.name}</td>
+                <HistoryCell player={p} open={open}/>
                 <td>{p.team}</td><td className="num">{p.predicted.toFixed(2)}</td><td className="num">{p.actual}</td>
             </tr>)}</tbody>
         </table></div></div></div>;
@@ -81,9 +89,9 @@ function Rankings({players, open}: TableProps) {
     </>;
 }
 
-const pageSize = 20;
-
-function Comparison({players, open, page, goPage}: TableProps & {page: number; goPage: (page: number) => void}) {
+function Comparison({players, open, page, goPage, pageSize}: TableProps & {
+    page: number; goPage: (page: number) => void; pageSize: number;
+}) {
     const totalPages = Math.ceil(players.length / pageSize);
     page = Math.min(page, totalPages);
     const [key, setKey] = useState<Column>("predicted");
@@ -105,11 +113,8 @@ function Comparison({players, open, page, goPage}: TableProps & {page: number; g
             <button onClick={() => sort(k)}>{columns[k]}{key === k && (desc ? " ↓" : " ↑")}</button>
         </th>)}</tr></thead>
         <tbody>{rows.map(p => <tr key={p.id}>
-            <td className="col-player freeze-0"><button onClick={() => open(p)}>{p.name}</button></td>
-            <td className="col-history center">
-                <button className="btn-history" title="View history" aria-label={"View history for " + p.name}
-                        onClick={() => open(p)}><RiInformation2Line size={18}/></button>
-            </td>
+            <td className="col-player freeze-0">{p.name}</td>
+            <HistoryCell player={p} open={open}/>
             <td className="center">{p.type}</td><td className="center">{p.team}</td>
             <td className="center">{opponents(p)}</td><td className="num">{p.minutes ?? "—"}</td>
             <td className="num">{p.predicted.toFixed(2)}</td><td className="num">{p.actual}</td>
@@ -191,7 +196,7 @@ export default function PredictionEvaluator() {
         <Summary players={players}/>
         <p>Difference = actual − predicted. Scores show home team first. Stored predictions may have been recalculated.
             {data.gameweek === 1 && " GW1 uses a two-point baseline."}</p>
-        {players.length ? <Table players={players} open={open} page={page} goPage={goPage}/> : <p>No players match these filters.</p>}
+        {players.length ? <Table players={players} open={open} page={page} goPage={goPage} pageSize={data.page_size}/> : <p>No players match these filters.</p>}
         {selected && <PlayerHistoryModal open playerId={selected.id} summary={selected} onClose={() => open(undefined)}/>}
     </main>;
 }

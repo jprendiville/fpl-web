@@ -1,8 +1,11 @@
 // src/components/playertable.tsx
 import type React from "react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { RiInformation2Line } from "react-icons/ri";
-import { useQuery } from "@tanstack/react-query";
+import QueryError from "./query-error";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { statusColumn } from "../lib/columns";
+import { playerHistory } from "../features/players/player-history";
 import { api } from "../lib/api";
 import {
     type ColumnMap,
@@ -16,13 +19,16 @@ import "../styles/global.css";
 import "../styles/table.css";
 import { FREEZE_KEYS, COL_WIDTH_CLASS } from "../features/players/player-utils";
 import { usePlayerParams } from "../features/players/player-params";
+import { pageCount, type DRFPage } from "../lib/pagination";
 import PaginationBar from "./paginationbar";
 import { getFdrColors } from "../features/teams/team-utils";
-import { usePlayerOptions } from "../features/players/use-player-options";
+import { usePlayerOptions, useStatusOptions } from "../features/players/use-player-options";
 import PlayerHistoryModal from "../pages/players/player-history";
 
-type AnyRow = Record<string, unknown>;
-type DRFPage<T> = { count: number; next: string | null; previous: string | null; results: T[] };
+type AnyRow = Record<string, unknown> & {
+    next_games?: {event: number; opponents?: {color: number; text: string}}[];
+};
+
 
 const FDR_COLORS = getFdrColors();
 
@@ -54,7 +60,7 @@ export default function PlayerTable({
     } = usePlayerParams();
 
     // ---- Data: players list ----
-    const { data, isLoading } = useQuery({
+    const { data, isLoading, isError, refetch } = useQuery({
         queryKey: ["players", endpoint, page, fType, fTeam, fStatus, fMaxPriceUi],
         queryFn: async (): Promise<DRFPage<AnyRow>> => {
             const resp = await api.get(endpoint, {
@@ -68,62 +74,17 @@ export default function PlayerTable({
             });
             return resp.data;
         },
-        keepPreviousData: true,
+        placeholderData: keepPreviousData,
     });
 
     const rows = data?.results ?? [];
 
-    // ---- Options: fetch all Player Statuses ----
-    const { data: statusApi } = useQuery({
-        queryKey: ["player-status-options"],
-        queryFn: async () => {
-            const r = await api.get("/settings/player-status/");
-            return r.data;
-        },
-        staleTime: 5 * 60 * 1000,
-    });
-
-    const statusOptions = useMemo(() => {
-        if (!statusApi) return [];
-        return statusApi.map((s: any) => ({
-            id: s.status,
-            label: s.description || s.status.toUpperCase(),
-            colour: s.colour,
-        }));
-    }, [statusApi]);
+    const statusOptions = useStatusOptions();
 
     // ---- Add status column override ----
     const mergedOverrides: ColumnMap = {
         ...columnOverrides,
-        status: {
-            label: "Status",
-            format: (value: any, row: AnyRow) => {
-                const colour = row.status?.colour || "#999";
-                const description = row.status?.description || "";
-
-                return (
-                    <div
-                        style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 6,
-                            justifyContent: "center"
-                        }}
-                        title={description}
-                    >
-                        <div
-                            style={{
-                                width: 12,
-                                height: 12,
-                                borderRadius: "50%",
-                                backgroundColor: colour,
-                                border: "1px solid #666",
-                            }}
-                        />
-                    </div>
-                );
-            },
-        },
+        status: statusColumn,
 
     };
 
@@ -138,8 +99,8 @@ export default function PlayerTable({
     // ---- Data: upcoming events ----
     const { data: events } = useQuery({
         queryKey: ["upcoming-events"],
-        queryFn: async (): Promise<any[]> => {
-            const r = await api.get("/events/upcoming/");
+        queryFn: async (): Promise<{id: number; deadline_time: string}[]> => {
+            const r = await api.get<{id: number; deadline_time: string}[]>("/events/upcoming/");
             return r.data;
         },
         staleTime: 5 * 60 * 1000,
@@ -148,19 +109,7 @@ export default function PlayerTable({
     const { teamOptions, typeOptions } = usePlayerOptions();
 
     // ---- Pagination calculations ----
-    const pageSize = (() => {
-        const fallback = 20;
-        try {
-            const url = new URL(data?.next || data?.previous || "", location.origin);
-            const p = url.searchParams.get("page_size") || url.searchParams.get("limit");
-            return p ? Number(p) : fallback;
-        } catch {
-            return fallback;
-        }
-    })();
-
-    const totalPages =
-        data?.count ? Math.max(1, Math.ceil(data.count / pageSize)) : undefined;
+    const totalPages = pageCount(data);
 
     const canGoPrev = page > 1 && !isLoading;
     const canGoNext =
@@ -169,25 +118,9 @@ export default function PlayerTable({
     const canGoLast = typeof totalPages === "number" && page < totalPages && !isLoading;
 
     // ---- Player history modal ----
-    const [hist, setHist] = useState<{ id: number; summary: any } | null>(null);
-
+    const [hist, setHist] = useState<ReturnType<typeof playerHistory> | null>(null);
     function openHistory(row: AnyRow) {
-        const teamObj = row["team"] as any;
-        const typeObj = row["type"] as any;
-
-        setHist({
-            id: Number(row["id"]),
-            summary: {
-                name: (row["web_name"] as string) || "",
-                team: teamObj?.short_name || teamObj?.name || "",
-                type: typeObj?.singular_name_short || typeObj?.singular_name || "",
-                now_cost: row["now_cost"],
-                total_points: row["total_points"],
-                form: row["form"],
-                vapm: row["vapm"],
-                ep_next: row["ep_next"],
-            },
-        });
+        setHist(playerHistory(row));
     }
 
     return (
@@ -296,7 +229,7 @@ export default function PlayerTable({
                                             ? "center"
                                             : "";
 
-                                const i = FREEZE_KEYS.indexOf(c as any);
+                                const i = FREEZE_KEYS.findIndex(key => key === c);
                                 const freeze = i >= 0 ? `freeze-${i}` : "";
                                 const widthCls = COL_WIDTH_CLASS[c] || "";
 
@@ -347,9 +280,9 @@ export default function PlayerTable({
                                             : align === "center"
                                                 ? "center"
                                                 : "";
-                                    const rendered = cfg.format ? cfg.format(v, row) : formatCell(v);
+                                    const rendered = cfg.format ? cfg.format(v) : formatCell(v);
 
-                                    const i = FREEZE_KEYS.indexOf(c as any);
+                                    const i = FREEZE_KEYS.findIndex(key => key === c);
                                     const freeze = i >= 0 ? `freeze-${i}` : "";
                                     const widthCls = COL_WIDTH_CLASS[c] || "";
 
@@ -389,7 +322,7 @@ export default function PlayerTable({
 
                                 {/* Next games */}
                                 {events?.map((ev) => {
-                                    const nextGames: any[] = (row as AnyRow)["next_games"] ?? [];
+                                    const nextGames = row.next_games ?? [];
                                     const ng = nextGames.find((g) => g.event === ev.id);
                                     const opp = ng?.opponents;
 
@@ -415,7 +348,7 @@ export default function PlayerTable({
                                     colSpan={columns.length + (events?.length || 0)}
                                     style={{ padding: 16 }}
                                 >
-                                    No results
+                                    {isLoading ? "Loading…" : isError ? <QueryError retry={refetch}/> : "No results"}
                                 </td>
                             </tr>
                         )}

@@ -2,6 +2,7 @@
 import type React from "react";
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { playerHistory } from "../features/players/player-history";
 import { api } from "../lib/api";
 import {
     type ColumnMap,
@@ -15,6 +16,7 @@ import "../styles/global.css";
 import "../styles/table.css";
 import { COL_WIDTH_CLASS } from "../features/players/player-utils";
 import { useTransferParams } from "../features/players/transfer-params";
+import { pageCount, type DRFPage } from "../lib/pagination";
 import PaginationBar from "./paginationbar";
 import { usePlayerOptions } from "../features/players/use-player-options";
 import { formatPrice } from "../lib/columns";
@@ -22,7 +24,7 @@ import PlayerHistoryModal from "../pages/players/player-history";
 import {RiInformation2Line} from "react-icons/ri";
 
 type AnyRow = Record<string, unknown>;
-type DRFPage<T> = { count: number; next: string | null; previous: string | null; results: T[] };
+
 
 type TransfersTableProps = { title: string; endpoint: string } & (
     { transferField: string; direction?: never } |
@@ -31,7 +33,7 @@ type TransfersTableProps = { title: string; endpoint: string } & (
 
 const PRICE_COLUMNS = ["web_name", "history", "status", "team", "type",
     "old_cost", "now_cost", "cost_change_event", "selected_by_percent"];
-const PRICE_PAGE_SIZE = 20;
+
 
 const TRANSFER_COLUMNS = [
     "web_name",
@@ -65,20 +67,19 @@ export default function TransfersTable({ endpoint, title, transferField, directi
     } = useTransferParams(direction ?? (transferField === "transfers_in_event" ? "in" : "out"));
 
     const { data, isLoading, isError, refetch } = useQuery({
-        queryKey: [direction ? "price-changes" : "transfers", endpoint, direction ? null : page,
+        queryKey: [direction ? "price-changes" : "transfers", endpoint, direction, page,
             fType, fTeam, fStatus, fMaxPriceUi],
         queryFn: async (): Promise<DRFPage<AnyRow>> => {
             const resp = await api.get(endpoint, {
                 params: {
-                    ...(!direction ? { page } : {}),
+                    page, direction,
                     ...(fType ? { player_type: fType } : {}),
                     ...(fTeam ? { player_team: fTeam } : {}),
                     ...(fStatus ? { status: fStatus } : {}),
                     ...(Number.isFinite(fMaxCostTenths) ? { max_cost: fMaxCostTenths } : {}),
                 },
             });
-            if (!direction) return resp.data;
-            return { results: resp.data, count: resp.data.length, next: null, previous: null };
+            return resp.data;
         },
     });
 
@@ -86,7 +87,7 @@ export default function TransfersTable({ endpoint, title, transferField, directi
     const { data: statusApi } = useQuery({
         queryKey: ["player-status-options"],
         queryFn: async () => {
-            const r = await api.get("/settings/player-status/");
+            const r = await api.get<{status: string; description: string; colour: string}[]>("/settings/player-status/");
             return r.data;
         },
         staleTime: 5 * 60 * 1000,
@@ -94,7 +95,7 @@ export default function TransfersTable({ endpoint, title, transferField, directi
 
     const statusLookup = useMemo(() => {
         const map = new Map<string, { colour: string; description: string }>();
-        statusApi?.forEach((s: any) => {
+        statusApi?.forEach((s) => {
             map.set(s.status, {
                 colour: s.colour,
                 description: s.description || s.status.toUpperCase(),
@@ -104,12 +105,8 @@ export default function TransfersTable({ endpoint, title, transferField, directi
     }, [statusApi]);
 
     const source = data?.results ?? [];
-    const sign = direction === "rises" ? 1 : -1;
-    const movers = direction ? source
-        .filter(row => sign * Number(row.cost_change_event) > 0)
-        .sort((a, b) => sign * (Number(b.cost_change_event) - Number(a.cost_change_event))) : [];
     const rows: AnyRow[] = direction
-        ? movers.slice((page - 1) * PRICE_PAGE_SIZE, page * PRICE_PAGE_SIZE).map(row => ({
+        ? source.map(row => ({
             ...row,
             team: { short_name: row.team },
             type: { singular_name_short: row.position },
@@ -142,28 +139,11 @@ export default function TransfersTable({ endpoint, title, transferField, directi
         mergedOverrides, { keepMissing: true });
 
     const { teamOptions, typeOptions } = usePlayerOptions();
-    const totalPages = direction ? Math.max(1, Math.ceil(movers.length / PRICE_PAGE_SIZE))
-        : data?.count ? Math.ceil(data.count / 20) : 1;
+    const totalPages = pageCount(data);
 
-    const [hist, setHist] = useState<{ id: number; summary: any } | null>(null);
-
+    const [hist, setHist] = useState<ReturnType<typeof playerHistory> | null>(null);
     function openHistory(row: AnyRow) {
-        const teamObj = row["team"] as any;
-        const typeObj = row["type"] as any;
-
-        setHist({
-            id: Number(row["id"]),
-            summary: {
-                name: row["web_name"] as string,
-                team: teamObj?.short_name || teamObj?.name || "",
-                type: typeObj?.singular_name_short || typeObj?.singular_name || "",
-                now_cost: row["now_cost"],
-                total_points: row["total_points"],
-                form: row["form"],
-                vapm: row["vapm"],
-                ep_next: row["ep_next"],
-            },
-        });
+        setHist(playerHistory(row));
     }
 
     return (
@@ -216,7 +196,7 @@ export default function TransfersTable({ endpoint, title, transferField, directi
                             style={selectStyle}
                         >
                             <option value="">All</option>
-                            {statusApi?.map((s: any) => (
+                            {statusApi?.map((s) => (
                                 <option key={s.status} value={s.status}>
                                     {s.description || s.status.toUpperCase()}
                                 </option>

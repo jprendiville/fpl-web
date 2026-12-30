@@ -1,10 +1,14 @@
 // src/pages/league-table.tsx
-import { useQuery } from "@tanstack/react-query";
+import QueryError from "../../components/query-error";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../lib/api";
 import "../../styles/table.css";
 
-type AnyRow = Record<string, unknown>;
+type LeagueRow = {
+    name: string; rank: number; played: number; wins: number; draws: number; losses: number;
+    goals_for: number; goals_against: number; goal_difference: number; total_points: number;
+};
 
 export default function LeagueTablePage() {
     const [selectedGameweek, setGameweek] = useState<string>("");
@@ -12,22 +16,22 @@ export default function LeagueTablePage() {
 
     const { data: finishedGameweeks } = useQuery({
         queryKey: ["finished-gameweeks"],
-        queryFn: async () => (await api.get("/events/finished/")).data,
+        queryFn: async () => (await api.get<{id: number; name: string}[]>("/events/finished/")).data,
         staleTime: 5 * 60 * 1000,
     });
 
-    const { data, isLoading } = useQuery({
+    const { data, isLoading, isError, refetch } = useQuery({
         queryKey: ["league-table", selectedGameweek, selectedDate],
         queryFn: async () => {
-            const params: any = {};
+            const params: {gameweek?: number; event_date?: string} = {};
             if (selectedGameweek) params.gameweek = Number(selectedGameweek);
             if (selectedDate) params.event_date = selectedDate;
-            return (await api.get("/league-table/", { params })).data;
+            return (await api.get<LeagueRow[]>("/league-table/", { params })).data;
         },
-        keepPreviousData: true,
+        placeholderData: keepPreviousData,
     });
 
-    const rows: AnyRow[] = data ?? [];
+    const rows = data ?? [];
 
     return (
         // ⬇️ add page--compact just like Players
@@ -44,7 +48,7 @@ export default function LeagueTablePage() {
                             style={selectStyle}
                         >
                             <option value="">—</option>
-                            {finishedGameweeks?.map((gw: any) => (
+                            {finishedGameweeks?.map((gw) => (
                                 <option key={gw.id} value={gw.id}>{gw.name}</option>
                             ))}
                         </select>
@@ -103,7 +107,7 @@ export default function LeagueTablePage() {
                         ))}
 
                         {!rows.length && !isLoading && (
-                            <tr><td colSpan={10} style={{ padding: 16 }}>No results</td></tr>
+                            <tr><td colSpan={10} style={{ padding: 16 }}>{isError ? <QueryError retry={refetch}/> : "No results"}</td></tr>
                         )}
                         </tbody>
                     </table>

@@ -166,7 +166,7 @@ export default function PlayerHistoryModal({ open, onClose, playerId, summary }:
 
             {isLoading && <div style={{ marginTop: 8 }}>Loading…</div>}
             {isError && <div style={{ marginTop: 8, color: "crimson" }}>
-                Failed to load player history{(error as any)?.message ? `: ${(error as any).message}` : ""}.
+                Failed to load player history{error?.message ? `: ${error.message}` : ""}.
             </div>}
         </Modal>
     );
