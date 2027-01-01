@@ -33,7 +33,7 @@ jobs:
             }).listen(8000)'
           docker run -d --name web --network smoke -p 127.0.0.1:8080:8080 fpl-web:local
           base=http://127.0.0.1:8080
-          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 "$base/health/live/"
+          curl -fsS --retry 10 --retry-all-errors --retry-delay 1 "$base/health/live/"
           curl -fsS "$base/players" | grep -q 'id="root"'
           test "$(curl -s -o /dev/null -w '%{http_code}' "$base/assets/missing.js")" = 404
           for path in '/api/v1/players/?page=2' '/admin/login/' '/fpl/static/admin/css/base.css'; do
