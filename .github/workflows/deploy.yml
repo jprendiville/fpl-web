@@ -1,0 +1,73 @@
+name: Test and publish web
+on:
+  pull_request:
+    branches: [develop, main, 'release/**']
+  push:
+    branches: [develop, main, 'release/**']
+    tags: ['[0-9]*.*.*', 'v[0-9]*.*.*']
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Require stable tags on main
+        if: github.ref_type == 'tag'
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          git merge-base --is-ancestor HEAD origin/main
+      - name: Run planner tests and build production image
+        run: docker build -t fpl-web:local .
+      - name: Check routing against a disposable backend
+        run: |
+          docker network create smoke
+          docker run -d --name api --network smoke node:24-alpine node -e '
+            require("node:http").createServer((req, res) => {
+              res.end([req.method, req.url, req.headers.host, req.headers["x-csrftoken"]].join(" "))
+            }).listen(8000)'
+          docker run -d --name web --network smoke -p 127.0.0.1:8080:8080 fpl-web:local
+          base=http://127.0.0.1:8080
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 "$base/health/live/"
+          curl -fsS "$base/players" | grep -q 'id="root"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$base/assets/missing.js")" = 404
+          for path in '/api/v1/players/?page=2' '/admin/login/' '/fpl/static/admin/css/base.css'; do
+            test "$(curl -fsS -X POST -H 'X-CSRFToken: test' "$base$path")" = "POST $path 127.0.0.1:8080 test"
+          done
+      - if: failure()
+        run: docker logs web
+      - if: github.ref_type == 'tag'
+        run: docker save fpl-web:local | gzip > web.tar.gz
+      - uses: actions/upload-artifact@v4
+        if: github.ref_type == 'tag'
+        with:
+          name: web-image
+          path: web.tar.gz
+          retention-days: 1
+
+  publish:
+    needs: verify
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-image
+      - run: docker load -i web.tar.gz
+      - uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKER_HUB_USERNAME }}
+          password: ${{ secrets.DOCKER_HUB_ACCESS_TOKEN }}
+      - name: Publish the tested image
+        run: |
+          image=jprendiville/python-repos
+          version="${GITHUB_REF_NAME#v}"
+          for tag in "web-$version" web-latest; do
+            docker tag fpl-web:local "$image:$tag"
+            docker push "$image:$tag"
+          done

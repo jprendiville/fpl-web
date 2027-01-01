@@ -178,6 +178,11 @@ export default function TopNav() {
                                 <div id="settings-menu" role="menu" className="dropdown-menu">
                                     <DropdownLink to="/settings/player-status" label="Player Status" onClick={() => setSettingsOpen(false)}/>
                                     <DropdownLink to="/settings/admin-actions" label="Admin actions" onClick={() => setSettingsOpen(false)}/>
+                                    {import.meta.env.PROD && (
+                                        <a className="dropdown-link" role="menuitem" href="/admin/login/?next=/settings/admin-actions">
+                                            Staff sign in
+                                        </a>
+                                    )}
                                 </div>
                             )}
                         </div>

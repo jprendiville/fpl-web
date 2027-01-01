@@ -1,7 +1,9 @@
 import axios from "axios";
 
 export const api = axios.create({
-    baseURL: import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000/api",
+    baseURL: import.meta.env.VITE_API_BASE_URL || "/api/v1",
+    xsrfCookieName: "csrftoken",
+    xsrfHeaderName: "X-CSRFToken",
 });
 
 // Optional: add auth header if you use DRF Token/JWT
